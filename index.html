@@ -1065,11 +1065,13 @@ function lineVals(){
   });
 }
 function inSum(){ const L=lineVals(); $('inTotal').textContent=usd(L.reduce((s,l)=>s+l.usd,0)); $('inPcs').textContent=L.reduce((s,l)=>s+l.qty,0).toLocaleString('en-US'); }
+let INV_TOTAL=0;
 async function readInvoice(){
   const f=await files('inFile'); if(!f.length) return;
   $('invReading').classList.remove('hide'); $('invReadNote').innerHTML='';
   try{
     const r=await call('readInvoice',{file:f});
+    INV_TOTAL=r.total||0;
     if(r.invoiceNo && !$('inNo').value) $('inNo').value=r.invoiceNo;
     if(r.date) $('inDate').value=r.date;
     if(r.lines.length){
@@ -1078,7 +1080,7 @@ async function readInvoice(){
     }
     const tot=lineVals().reduce((s,l)=>s+l.usd,0);
     $('invReadNote').innerHTML=r.lines.length
-      ?'<div class="note ok">Found '+r.lines.length+' lines'+(r.total?' · invoice total '+usd(r.total)+(Math.abs(r.total-tot)>0.5?' (lines add up to '+usd(tot)+', please check)':''):'')+'. Check the orders and numbers before saving.</div>'
+      ?'<div class="note ok">Found '+r.lines.length+' lines'+(r.total?' · invoice total '+usd(r.total)+(Math.abs(r.total-tot)>0.5?'</div><div class="note bad">Lines add up to '+usd(tot)+', not '+usd(r.total)+'. Fix the lines before saving.':''):'')+'. Check the orders and numbers before saving.</div>'
       :'<div class="note info">Could not read the lines. Please type them below.</div>';
   }catch(e){ $('invReadNote').innerHTML='<div class="note info">Could not read the file ('+esc(e.message)+'). Please type the details.</div>'; }
   finally{ $('invReading').classList.add('hide'); }
@@ -1089,11 +1091,14 @@ function saveInvoice(){ busy('inSave', async()=>{
   if(!lines.length) throw new Error('Add at least one line');
   lines.forEach((l,i)=>{ if(!B.orders.some(o=>o.name===l.order)) throw new Error('Line '+(i+1)+': pick the order from the list'); if(!l.usd) throw new Error('Line '+(i+1)+': enter qty and unit price'); if(l.usd<0 && (l.qty||!l.product)) throw new Error('Line '+(i+1)+': a minus line (discount/credit) needs a name in Product and no qty'); });
   if(!(lines.reduce((s,l)=>s+l.usd,0)>0)) throw new Error('The invoice total must be more than zero');
-  const p={date:$('inDate').value,invoiceNo:$('inNo').value.trim(),client:$('inClient').value,lines,note:$('inNote').value};
+  const sum=Math.round(lines.reduce((s,l)=>s+l.usd,0)*100)/100;
+  lines.forEach((l,i)=>{ if(l.qty%1) throw new Error('Line '+(i+1)+': qty must be whole pieces. Qty and price may be swapped'); });
+  if(INV_TOTAL && Math.abs(sum-INV_TOTAL)>0.5) throw new Error('Lines add up to '+usd(sum)+' but the invoice total is '+usd(INV_TOTAL)+'. A line is missing or wrong');
+  const p={date:$('inDate').value,invoiceNo:$('inNo').value.trim(),client:$('inClient').value,lines,note:$('inNote').value,fileTotal:INV_TOTAL};
   p.file=await files('inFile'); need(p.file.length,'inFile','Upload the invoice file');
   const r=await call('addInvoice',p);
   toast('Invoice saved: '+usd(r.total), true);
-  resetFields(['inNo','inClient','inNote','inFile']); initInvoice();
+  INV_TOTAL=0; resetFields(['inNo','inClient','inNote','inFile']); initInvoice();
 }); }
 
 /* ---------------- payment ---------------- */
