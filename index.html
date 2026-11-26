@@ -935,19 +935,22 @@ function addSplit(v){
 }
 function splitVals(){ return [...document.querySelectorAll('#exSplits .line')].map(l=>({order:l.querySelector('.sp-o').value.trim(),amount:Number(l.querySelector('.sp-a').value)||0,note:l.querySelector('.sp-n').value.trim()})); }
 function splitSum(){ const t=splitVals().reduce((a,l)=>a+l.amount,0); $('exSplitTotal').textContent=rs(t); return t; }
+let BILL_T=0;
 async function readBill(){
+  BILL_T=0;
   if(exType!=='Order' || EDIT) return;
   const f=await files('exBill'); if(!f.length) return;
   $('billReading').classList.remove('hide'); $('billNote').innerHTML='';
   try{
     const r=await call('readBill',{file:f.slice(0,1)});
+    BILL_T=Number(r.total)||0;
     if(r.splits.length>=2){
       $('exSplits').innerHTML=''; setMulti(true); $('exSplits').innerHTML='';
       r.splits.forEach(addSplit); const t=splitSum();
       $('billNote').innerHTML='<div class="note ok">Found '+r.splits.length+' orders on the bill'+(r.total?' · bill total '+rs(r.total)+(Math.abs(r.total-t)>1?' (orders add up to '+rs(t)+', please check)':''):'')+'. Check each order and amount before saving.</div>';
     } else if(r.splits.length===1){
       if(!exMultiOn){ $('exOrder').value=r.splits[0].order; orderPicked(); if(!$('exAmt').value && r.splits[0].amount) $('exAmt').value=r.splits[0].amount; }
-      $('billNote').innerHTML='<div class="note info">Bill is for '+esc(r.splits[0].order)+'. Please check the amount.</div>';
+      $('billNote').innerHTML='<div class="note info">Bill is for '+esc(r.splits[0].order)+'.'+(r.splits[0].amount?' The app read Rs '+rs(r.splits[0].amount).replace('Rs ','')+'. Check it against the paper before saving.':' Type the amount from the bill.')+'</div>';
     } else $('billNote').innerHTML='<div class="note info">No order name or number found on the bill. Pick the order yourself.</div>';
   }catch(e){ $('billNote').innerHTML='<div class="note info">Could not read the bill. Pick the order yourself.</div>'; }
   finally{ $('billReading').classList.add('hide'); }
@@ -995,7 +998,9 @@ function saveExpense(){ busy('exSave', async()=>{
     p.id=EDIT.id; const r=await call('editExpense',p);
     toast(r.changed?'Changes saved':'Nothing changed', true); EDIT=null; refresh(); go('history'); return;
   }
+  if(BILL_T) p.billTotal=BILL_T;
   const r=await call('addExpense',p);
+  BILL_T=0;
   B.balance=r.balance; renderHome();
   const warn=r.flags.filter(f=>f!=='No bill photo');
   $('exResult').innerHTML=(r.repeat||r.duplicate?'<div class="note bad" role="status">This bill was already saved a moment ago, so it was not added again.</div>':'')+'<div class="note ok" role="status">Saved '+rs(p.amount)+(p.splits?' for '+p.splits.length+' orders ('+esc(p.splits.map(l=>l.order+' '+rs(l.amount)).join(', '))+')':'')+'. Write this number on the bill:<div class="big-no">'+esc(r.billNo)+'</div>'+
