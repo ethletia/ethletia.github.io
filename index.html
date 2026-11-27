@@ -146,6 +146,7 @@ textarea.in{min-height:80px;resize:vertical}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
 .kv:last-child{border-bottom:0}.kv b{white-space:nowrap}
 .neg{color:var(--danger)}
+@media print{.no-print,header,nav,.top,.bar{display:none!important}body{background:#fff}.card{box-shadow:none;border:0}}
 
 /* invoice lines */
 .line{border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:10px;background:var(--surface-2)}
@@ -556,6 +557,7 @@ textarea.in{min-height:80px;resize:vertical}
 <section id="s-missing" class="hide"><div id="missBox"><div class="card"><div class="skel"></div><div class="skel"></div></div></div></section>
 
 <!-- BALANCES -->
+<section id="s-khata" class="hide"><div id="khBox"><div class="card"><div class="skel"></div><div class="skel"></div></div></div></section>
 <section id="s-balances" class="hide"><div id="balBox"><div class="card"><div class="skel"></div><div class="skel"></div></div></div></section>
 
 <!-- REPORT -->
@@ -740,7 +742,7 @@ function setSeg(id,val){ $(id).querySelectorAll('button').forEach(b=>b.setAttrib
 
 /* ---------------- navigation ---------------- */
 const TITLES={home:'Ethletia Accounts',expense:'Add spending',cash:'Give cash',pending:'Accept cash',invoice:'Add invoice',payment:'Payment received',
-  statement:'Bank statement',sheets:'Sheets and Drive',loan:'Loans',history:'Entries',users:'People',balances:'Balances and flags',report:'Monthly report',missing:'Missing records',fabric:'Stock',income:'Other income',login:'Ethletia Accounts'};
+  statement:'Bank statement',sheets:'Sheets and Drive',loan:'Loans',history:'Entries',users:'People',balances:'Balances and flags',khata:'Khata',report:'Monthly report',missing:'Missing records',fabric:'Stock',income:'Other income',login:'Ethletia Accounts'};
 function go(s, noPush){
   if(s!=='expense') EDIT=null;
   cur=s;
@@ -755,7 +757,7 @@ function go(s, noPush){
   if(!noPush && !login) try{ history.pushState({s},'' ); }catch(e){}
   window.scrollTo(0,0);
   const init={expense:initExpense,cash:initCash,pending:renderPending,invoice:initInvoice,payment:initPayment,statement:initStatement,
-    sheets:initSheets,loan:initLoan,users:loadUsers,history:loadHistory,balances:loadBalances,report:initReport,missing:loadMissing,fabric:initFabric,income:initIncome}[s];
+    sheets:initSheets,loan:initLoan,users:loadUsers,history:loadHistory,balances:loadBalances,khata:loadKhata,report:initReport,missing:loadMissing,fabric:initFabric,income:initIncome}[s];
   if(init) init();
 }
 window.addEventListener('popstate',()=>{ if(B && cur!=='home') go('home',true); });
@@ -810,7 +812,7 @@ function afterHome(){
     $('missSub').textContent=m.label+' closes on '+m.closes; store('eth_miss',m);
   }).catch(()=>{});
 }
-const EMO={fabric:'🧵',income:'💰',expense:'🧾',cash:'💵',pending:'✅',history:'📋',invoice:'📄',payment:'🏦',statement:'📑',missing:'⚠️',report:'📈',balances:'📊',loan:'🤝',users:'👥',sheets:'🗂️',pin:'🔑',bio:'🔒'};
+const EMO={fabric:'🧵',income:'💰',expense:'🧾',cash:'💵',pending:'✅',history:'📋',invoice:'📄',payment:'🏦',statement:'📑',missing:'⚠️',report:'📈',balances:'📊',loan:'🤝',users:'👥',sheets:'🗂️',pin:'🔑',khata:'📒',bio:'🔒'};
 function renderHome(){
   $('hiName').textContent=B.user.name+' · '+B.user.role;
   $('hiDate').textContent=new Date(B.today+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
@@ -819,7 +821,7 @@ function renderHome(){
   const n=B.pending.length;
   $('pendCard').classList.toggle('hide',!n); $('pendText').textContent=n+' cash '+(n>1?'entries':'entry')+' waiting for you';
   $('navBadge').classList.toggle('hide',!n); $('navBadge').textContent=n;
-  const groups=[['Record',[['expense','receipt','Add spending'],['cash','send','Give cash'],['pending','check','Accept cash',n],['history','list','Entries'],['fabric','list','Stock',(B.swatchMissing||0)+(B.lowStock||[]).length]]]];
+  const groups=[['Record',[['expense','receipt','Add spending'],['cash','send','Give cash'],['pending','check','Accept cash',n],['history','list','Entries'],['khata','list','Khata'],['fabric','list','Stock',(B.swatchMissing||0)+(B.lowStock||[]).length]]]];
   if(canMoney()) groups.push(['Money in',[['invoice','file','Invoice'],['payment','bank','Payment received'],['statement','table','Bank statement'],['income','coins','Other income']]]);
   else if(B.user.role==='Manager') groups.push(['Money in',[['income','coins','Other income']]]);
   const ft=(B.fabricTodo||[]).length; $('fabTodoCard').classList.toggle('hide',!ft);
@@ -1327,13 +1329,39 @@ async function sendAlertNow(){ busy('alBtn', async()=>{ const r=await call('send
 /* ---------------- balances ---------------- */
 async function loadBalances(){
   try{ const r=await call('balances');
-    let h='<div class="sec-title" style="margin-top:4px">Cash in hand today</div><div class="card">'+r.cash.map(c=>'<div class="kv"><span>'+esc(c.name)+'</span><b class="'+(c.amount<0?'neg':'')+'">'+rs(c.amount)+'</b></div>').join('')+'</div>';
+    let h='<div class="sec-title" style="margin-top:4px">Cash in hand today</div><div class="card">'+r.cash.map(c=>'<button class="kv" style="width:100%;background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer;text-align:left" onclick="openKhata(\''+esc(c.name).replace(/'/g,"\\'")+'\')"><span>'+esc(c.name)+' <small class="muted">khata ›</small></span><b class="'+(c.amount<0?'neg':'')+'">'+rs(c.amount)+'</b></button>').join('')+'</div>';
     h+='<div class="sec-title">Waiting for acceptance</div><div class="card">'+(r.pending.length?r.pending.map(p=>'<div class="item"><div class="main"><div class="ttl">'+esc(p.from)+' → '+esc(p.to)+'</div><div class="meta">'+esc(p.date)+' · '+esc(p.purpose)+'</div></div><div class="amt">'+rs(p.amount)+'</div></div>').join(''):'<div class="muted">None</div>')+'</div>';
     h+='<div class="sec-title">Open loans</div><div class="card">'+(r.loans.length?r.loans.map(l=>'<div class="item"><div class="main"><div class="ttl">'+esc(l.lender)+'</div><div class="meta">'+esc(l.reason)+'</div></div><div class="amt">'+rs(l.balance)+'</div></div>').join(''):'<div class="muted">None</div>')+'</div>';
     h+='<div class="sec-title">Flags to check ('+r.flags.length+')</div><div class="card">'+(r.flags.length?r.flags.map(f=>'<div class="item"><div class="main"><div class="err" style="margin:0">'+esc(f.msg)+'</div><div class="meta">'+esc(f.type)+' · '+esc(f.ref)+' · '+esc(f.date)+'</div>'+
       (isP()?'<div class="links"><button onclick="resolveFlag(\''+f.id+'\')">'+ic('check','sm')+'Mark checked</button></div>':'')+'</div></div>').join(''):'<div class="muted">No flags</div>')+'</div>';
     $('balBox').innerHTML=h;
   }catch(e){ $('balBox').innerHTML='<div class="note bad">'+esc(e.message)+'</div>'; }
+}
+/* ---------------- khata (one person's ledger) ---------------- */
+let KH={name:'',month:''};
+function openKhata(n){ KH={name:n,month:''}; go('khata'); }
+async function loadKhata(){
+  if(!KH.name || !canMoney()) KH.name=KH.name&&canMoney()?KH.name:B.user.name;
+  $('khBox').innerHTML='<div class="card"><div class="skel"></div><div class="skel"></div></div>';
+  try{ const r=await call('ledger',{name:KH.name,month:KH.month});
+    const who=canMoney()?'<select class="in" onchange="KH.name=this.value;KH.month=\'\';loadKhata()">'+B.users.map(u=>'<option'+(u.name===r.name?' selected':'')+'>'+esc(u.name)+'</option>').join('')+'</select>':'<div class="ttl">'+esc(r.name)+'</div>';
+    const mon='<select class="in" onchange="KH.month=this.value;loadKhata()"><option value="">All months</option>'+r.months.map(m=>'<option value="'+m+'"'+(m===r.month?' selected':'')+'>'+m+'</option>').join('')+'</select>';
+    let h='<div class="card no-print"><div class="two">'+who+mon+'</div></div>';
+    h+='<div class="card"><div class="sec-title" style="margin-top:0">Khata: '+esc(r.name)+(r.month?' · '+r.month:'')+'</div>'+
+      (r.month?'<div class="kv"><span>Opening balance</span><b>'+rs(r.opening)+'</b></div>':'')+
+      '<div class="kv"><span>Came in</span><b>'+rs(r.totalIn)+'</b></div><div class="kv"><span>Went out</span><b>'+rs(r.totalOut)+'</b></div>'+
+      '<div class="kv"><span>Cash in hand now</span><b class="'+(r.closing<0?'neg':'')+'">'+rs(r.closing)+'</b></div>'+
+      (r.owedTotal?'<div class="kv"><span>Company owes '+esc(r.name)+'</span><b>'+rs(r.owedTotal)+'</b></div>':'')+'</div>';
+    h+='<div class="card" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:left;border-bottom:2px solid var(--line)"><th style="padding:6px 4px">Date</th><th style="padding:6px 4px">What</th><th style="padding:6px 4px;text-align:right">In</th><th style="padding:6px 4px;text-align:right">Out</th><th style="padding:6px 4px;text-align:right">Balance</th></tr></thead><tbody>'+
+      (r.rows.length?r.rows.map(x=>'<tr style="border-bottom:1px solid var(--line);vertical-align:top"><td style="padding:6px 4px;white-space:nowrap">'+esc(x.date.slice(5))+'</td><td style="padding:6px 4px">'+esc(x.what)+
+        (x.proof?' <a href="'+esc(x.proof)+'" target="_blank" class="no-print">proof</a>':'')+'<div class="small muted">'+esc(x.kind)+(x.by?' · entered by '+esc(x.by):'')+'</div></td>'+
+        '<td style="padding:6px 4px;text-align:right;color:var(--ok,#15803d)">'+(x.in?x.in.toLocaleString():'')+'</td><td style="padding:6px 4px;text-align:right;color:var(--danger)">'+(x.out?x.out.toLocaleString():'')+'</td>'+
+        '<td style="padding:6px 4px;text-align:right;font-weight:600'+(x.balance<0?';color:var(--danger)':'')+'">'+x.balance.toLocaleString()+'</td></tr>').join(''):'<tr><td colspan="5" class="muted" style="padding:10px 4px">Nothing yet.</td></tr>')+'</tbody></table></div>';
+    if(r.pending.length) h+='<div class="sec-title">Not accepted yet</div><div class="card">'+r.pending.map(p=>'<div class="kv"><span>'+esc(p.date)+' · '+esc(p.from)+' → '+esc(p.to)+' · '+esc(p.purpose)+'</span><b>'+rs(p.amount)+'</b></div>').join('')+'</div>';
+    if(r.owed.length) h+='<div class="sec-title">Company owes '+esc(r.name)+'</div><div class="card">'+r.owed.map(o=>'<div class="kv"><span>'+esc(o.date)+' · '+esc(o.what)+'</span><b>'+rs(o.amount)+'</b></div>').join('')+'</div>';
+    h+='<button class="btn no-print" onclick="window.print()">Download / print (PDF)</button>';
+    $('khBox').innerHTML=h;
+  }catch(e){ $('khBox').innerHTML='<div class="note bad">'+esc(e.message)+'</div>'; }
 }
 async function resolveFlag(id){ try{ await call('resolveFlag',{id}); loadBalances(); }catch(e){ toast(e.message,false); } }
 
