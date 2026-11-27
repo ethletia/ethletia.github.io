@@ -827,7 +827,7 @@ function renderHome(){
   const ft=(B.fabricTodo||[]).length; $('fabTodoCard').classList.toggle('hide',!ft);
   $('fabTodoText').textContent=ft+' fabric '+(ft>1?'bills need':'bill needs')+' the fabric details'+(ft===1?' ('+B.fabricTodo[0].paidTo+', '+rs(B.fabricTodo[0].amount)+')':'');
   const rd=B.removedDups||[]; $('dupCard').classList.toggle('hide',!rd.length);
-  $('dupCard').innerHTML=rd.length?'<b>Duplicate entries removed</b><br>'+rd.map(x=>esc(x.summary)+(isP()?' ('+esc(x.by)+')':'')+' was saved twice. The extra copy was removed, the first one stays.').join('<br>'):'';
+  $('dupCard').innerHTML=rd.length?'<b>Entries removed this week</b><br>'+rd.map(x=>esc(x.summary)+(isP()?' ('+esc(x.by)+')':'')+(x.keep?' was saved twice. The extra copy was removed, the first one stays.':' was removed'+(x.reason?': '+esc(x.reason):'.'))).join('<br>'):'';
   const lw=B.lowStock||[]; $('lowCard').classList.toggle('hide',!lw.length); $('lowText').textContent='Low stock: '+lw.map(x=>x.item+' '+x.qty).join(', ');
   const sm=B.swatchMissing||0; $('swCard').classList.toggle('hide',!sm); $('swText').textContent=sm+' fabric'+(sm>1?'s have':' has')+' no swatch photo yet';
   const rep=[]; if(canMoney()) rep.push(['missing','alert','Missing records'],['report','bars','Monthly report'],['balances','line','Balances and flags']);
