@@ -281,9 +281,9 @@ textarea.in{min-height:80px;resize:vertical}
     <div class="field"><label class="l" for="exDesc">Details <span class="opt">(optional)</span></label><input class="in" id="exDesc" placeholder="e.g. navy fleece 41 kg"></div>
   </div>
   <div class="card">
-    <div class="field"><span class="l" id="exModeLab">Paid by</span><div class="seg" id="exMode" role="group" aria-labelledby="exModeLab"></div></div>
-    <div class="field hide" id="exFromBox"><label class="l" for="exFrom">Whose cash</label><select class="in" id="exFrom"></select></div>
-    <label class="check hide" id="exOwnBox"><input type="checkbox" id="exOwn" onchange="modeChanged()"><span>Paid from my own pocket<br><span class="muted">The company will owe you this amount</span></span></label>
+    <div class="field"><span class="l" id="exModeLab">How it was paid</span><div class="seg" id="exMode" role="group" aria-labelledby="exModeLab"></div></div>
+    <div class="field hide" id="exFromBox"><label class="l" for="exFrom">Who paid</label><select class="in" id="exFrom" onchange="modeChanged()"></select><div id="exFromNote"></div></div>
+    <label class="check hide" id="exOwnBox"><input type="checkbox" id="exOwn" onchange="modeChanged()"><span id="exOwnTxt">Paid from my own pocket<br><span class="muted">The company will owe you this amount</span></span></label>
     <div id="exChqBox" class="hide">
       <div class="field"><span class="l">Cheque photo <span class="req">*</span></span>
         <label class="drop" for="exChqPhoto"><svg class="i ic"><use href="#i-camera"/></svg><span><b>Take cheque photo</b><small>The cheque number is read automatically</small></span><input id="exChqPhoto" type="file" accept="image/*" onchange="pick(this);readCheque()"></label>
@@ -876,6 +876,7 @@ function initExpense(){
     $('exDate').value=e.date; setType(e.type); $('exOrder').value=e.order||''; $('exCat').value=e.category||''; $('exPaidTo').value=e.paidTo;
     $('exDesc').value=e.description||''; $('exAmt').value=e.amount; exModeV=e.mode; setSeg('exMode',e.mode);
     if(B.users.some(u=>u.name===e.paidFrom)) $('exFrom').value=e.paidFrom;
+    else if(String(e.paidFrom||'').indexOf('Own pocket - ')===0 && B.users.some(u=>u.name===e.paidFrom.slice(13))) $('exFrom').value=e.paidFrom.slice(13);
     $('exOwn').checked=String(e.paidFrom||'').indexOf('Own pocket - ')===0;
     $('exFab').value=e.fabricCode||''; $('exGsm').value=e.gsm||''; $('exKg').value=e.kg||''; $('exItem').value=e.item||''; $('exQty').value=e.qty||'';
     $('exChq').value=e.chequeNo||''; $('exRef').value=e.billRef||''; $('exEth').value=e.ethNo||''; if(e.personalOf) $('exPersonalOf').value=e.personalOf;
@@ -909,11 +910,14 @@ function fabRate(){ const a=Number($('exAmt').value), k=Number($('exKg').value),
   $('exFabRate').textContent=a&&k?'Rate: '+rs(Math.round(a/k))+' per kg':''; }
 function fabTodoGo(){ const t=B.fabricTodo||[]; if(t.length===1) return editEntry(t[0].id); histT='e'; go('history'); }
 function modeChanged(){
-  const m=exModeV;
+  const m=exModeV, pers=exType==='Personal', cash=B.cashModes.indexOf(m)>=0;
   $('exChqBox').classList.toggle('hide', m!=='Cheque');
-  $('exOwnBox').classList.toggle('hide', !isP() || exType==='Personal');
-  const own=isP() && exType!=='Personal' && $('exOwn').checked;
-  $('exFromBox').classList.toggle('hide', own || !(isP() && B.cashModes.indexOf(m)>=0));
+  $('exOwnBox').classList.toggle('hide', pers);
+  const own=!pers && $('exOwn').checked;
+  $('exFromBox').classList.toggle('hide', pers ? !(isP() && cash) : !(own || cash));
+  const who=$('exFrom').value||B.user.name, me=who===B.user.name, shown=!$('exFromBox').classList.contains('hide');
+  $('exOwnTxt').innerHTML=(own&&!me?'Paid from '+esc(who)+"'s own pocket":'Paid from my own pocket')+'<br><span class="muted">The company will owe '+(own&&!me?esc(who):'you')+' this amount</span>';
+  $('exFromNote').innerHTML=!shown?'':(!me?'<div class="note info">'+esc(who)+' will be asked to confirm. It counts in '+esc(who)+"'s cash only after he says yes.</div>":(own&&!isP()?'<div class="note bad">Pick who paid from his own pocket.</div>':''));
 }
 let exMultiOn=false;
 function setMulti(on){
@@ -975,8 +979,8 @@ async function readCheque(){
 }
 function saveExpense(){ busy('exSave', async()=>{
   const p={date:$('exDate').value,type:exType,order:$('exOrder').value,category:$('exCat').value,paidTo:$('exPaidTo').value.trim(),
-    description:$('exDesc').value,amount:$('exAmt').value,mode:exModeV,paidFrom:$('exFrom').value,chequeNo:$('exChq').value.trim(),
-    billRef:$('exRef').value,ethNo:$('exEth').value.trim(),personalOf:$('exPersonalOf').value,ownPocket:isP()&&exType!=='Personal'&&$('exOwn').checked,
+    description:$('exDesc').value,amount:$('exAmt').value,mode:exModeV,paidFrom:$('exFromBox').classList.contains('hide')?'':$('exFrom').value,chequeNo:$('exChq').value.trim(),
+    billRef:$('exRef').value,ethNo:$('exEth').value.trim(),personalOf:$('exPersonalOf').value,ownPocket:exType!=='Personal'&&$('exOwn').checked,
     fabricCode:$('exFab').value,gsm:$('exGsm').value,kg:$('exKg').value,item:$('exItem').value,qty:$('exQty').value};
   if(exType==='Order' && exMultiOn && !EDIT){
     const L=splitVals().filter(l=>l.order||l.amount);
@@ -1006,7 +1010,7 @@ function saveExpense(){ busy('exSave', async()=>{
   B.balance=r.balance; renderHome();
   const warn=r.flags.filter(f=>f!=='No bill photo');
   $('exResult').innerHTML=(r.repeat||r.duplicate?'<div class="note bad" role="status">This bill was already saved a moment ago, so it was not added again.</div>':'')+'<div class="note ok" role="status">Saved '+rs(p.amount)+(p.splits?' for '+p.splits.length+' orders ('+esc(p.splits.map(l=>l.order+' '+rs(l.amount)).join(', '))+')':'')+'. Write this number on the bill:<div class="big-no">'+esc(r.billNo)+'</div>'+
-    (p.ownPocket?'The company now owes you '+rs(p.amount)+'. ':'')+'</div>'+(warn.length?'<div class="note bad">Check: '+esc(warn.join('; '))+'</div>':'');
+    (p.paidFrom&&p.paidFrom!==B.user.name?'Sent to '+esc(p.paidFrom)+' to confirm that he paid it. ':p.ownPocket?'The company now owes you '+rs(p.amount)+'. ':'')+'</div>'+(warn.length?'<div class="note bad">Check: '+esc(warn.join('; '))+'</div>':'');
   $('exResult').scrollIntoView({block:'center',behavior:'smooth'});
   resetFields(['exPaidTo','exDesc','exAmt','exChq','exRef','exEth','exBill','exChqPhoto','exFab','exGsm','exKg','exItem','exQty']); fabRate(); $('exOwn').checked=false; $('exChqHint').textContent=''; setMulti(false); $('billNote').innerHTML=''; modeChanged();
   refresh();
@@ -1033,12 +1037,21 @@ function saveCash(){ busy('caSave', async()=>{
 /* ---------------- pending ---------------- */
 function renderPending(){
   const L=B.pending;
-  $('pendList').innerHTML=L.length?L.map(x=>'<div class="item"><div class="main"><div class="ttl">'+rs(x.amount)+' from '+esc(x.from)+'</div>'+
+  $('pendList').innerHTML=L.length?L.map(x=>x.kind==='bill'?'<div class="item"><div class="main"><div class="ttl">'+rs(x.amount)+' bill entered by '+esc(x.from)+'</div>'+
+    '<div class="meta">'+esc(x.date)+' · '+esc(x.purpose)+(x.note?' · '+esc(x.note):'')+'</div><div class="meta">Paid from: '+esc(x.mode)+'</div>'+
+    (x.proof?'<div class="links"><a href="'+esc(x.proof)+'" target="_blank" rel="noopener">'+ic('ext','sm')+'Bill</a></div>':'')+
+    '<div class="row" style="margin-top:10px"><button class="btn sm" style="flex:1" onclick="answerBill(\''+x.id+'\',true)">Yes, I paid</button>'+
+    '<button class="btn sm sec" style="flex:1;color:var(--danger)" onclick="answerBill(\''+x.id+'\',false)">No</button></div></div></div>':'<div class="item"><div class="main"><div class="ttl">'+rs(x.amount)+' from '+esc(x.from)+'</div>'+
     '<div class="meta">'+esc(x.date)+' · '+esc(x.purpose)+' · '+esc(x.mode)+(x.note?' · '+esc(x.note):'')+'</div>'+
     (x.proof?'<div class="links"><a href="'+esc(x.proof)+'" target="_blank" rel="noopener">'+ic('ext','sm')+'Proof</a></div>':'')+
     '<div class="row" style="margin-top:10px"><button class="btn sm" style="flex:1" onclick="respond(\''+x.id+'\',true)">Accept</button>'+
     '<button class="btn sm sec" style="flex:1;color:var(--danger)" onclick="respond(\''+x.id+'\',false)">Reject</button></div></div></div>').join('')
     :'<div class="muted" style="text-align:center;padding:20px 0">Nothing waiting for you.</div>';
+}
+async function answerBill(id, accept){
+  if(!accept && !(await ask('You did not pay this?','It goes back to whoever entered it, to fix who paid.',{ok:'No, I did not',danger:true}))) return;
+  try{ const r=await call('confirmBill',{id,accept}); B.balance=r.balance; B.pending=r.pending; store('eth_boot',B); renderHome(); renderPending(); toast(accept?'Confirmed':'Sent back', accept); }
+  catch(e){ toast(e.message,false); }
 }
 async function respond(id, accept){
   if(!accept && !(await ask('Reject this cash?','The sender will see it was rejected.',{ok:'Reject',danger:true}))) return;
