@@ -553,7 +553,8 @@ textarea.in{min-height:80px;resize:vertical}
     <div class="field"><label class="l" for="crName">Courier</label><select class="in" id="crName" onchange="crLoad()"></select></div>
     <div id="crSum"></div>
   </div>
-  <div class="seg" role="group" aria-label="Courier action" style="margin-bottom:12px"><button id="crTabBill" aria-pressed="true" onclick="crTab('bill')">Add bill</button><button id="crTabPay" aria-pressed="false" onclick="crTab('pay')">Pay</button><button id="crTabSt" aria-pressed="false" onclick="crTab('st')">Statement</button><button id="crTabLed" aria-pressed="false" onclick="crTab('led')">Ledger</button></div>
+  <div class="note info" id="crDrop" style="margin-bottom:12px">Put courier bills, ledgers and cheque photos in the Drive folder <b>Courier Ledgers - drop bills here</b>. The app reads them by itself and adds them to the orders. <a id="crDropLink" href="https://drive.google.com/drive/folders/1Xds5W5E2QmdGfYxHIk8rpR0G1YjK7EcQ" target="_blank" rel="noopener">Open folder</a></div>
+  <div class="seg hide" role="group" aria-label="Courier action" style="margin-bottom:12px"><button id="crTabBill" aria-pressed="true" onclick="crTab('bill')">Add bill</button><button id="crTabPay" aria-pressed="false" onclick="crTab('pay')">Pay</button><button id="crTabSt" aria-pressed="false" onclick="crTab('st')">Statement</button><button id="crTabLed" aria-pressed="false" onclick="crTab('led')">Ledger</button></div>
   <div class="card" id="crBill">
     <div class="two">
       <div class="field"><label class="l" for="cbRef">Courier invoice no. <span class="req">*</span></label><input class="in" id="cbRef" autocomplete="off" style="text-transform:uppercase"><div class="err" id="cbRef-err"></div></div>
@@ -1340,17 +1341,22 @@ function initCourier(){
   ['cbDate','cpDate','csDate','caDate'].forEach(i=>{ $(i).value=B.today; $(i).max=B.today; });
   $('cpMode').innerHTML=opts(B.modes,'Cheque'); $('cpChqBox').classList.remove('hide');
   $('crAdmin').classList.toggle('hide',!isP());
-  const list=B.couriers||[]; const keep=$('crName').value;
+  if(!B.couriers || !B.couriers.length){ $('crName').innerHTML='<option value="">Loading...</option>';
+    if(B.couriers && B.couriers.length===0 && B._crTried) { $('crName').innerHTML='<option value="">No courier yet</option>'; $('crSum').innerHTML='<div class="muted">Nothing read yet. Put the first bill in the folder.</div>'; return; }
+    B._crTried=1;
+    call('couriers',{}).then(r=>{ CR=r; B.couriers=r.list.map(c=>c.name); B.courierKinds=r.kinds; initCourier(); }).catch(e=>toast(e.message,false)); return; }
+  const list=B.couriers; const keep=$('crName').value;
   $('crName').innerHTML=list.length?opts(list,list.indexOf(keep)>=0?keep:list[0]):'<option value="">No courier yet</option>';
   if(!$('cbLines').children.length){ cbAdd(); }
-  crTab(list.length?crT:'st'); crLoad();
+  crTab('led'); crLoad();
 }
 function crTab(t){ crT=t; [['bill','crBill','crTabBill'],['pay','crPay','crTabPay'],['st','crSt','crTabSt'],['led','crLed','crTabLed']].forEach(x=>{
   $(x[1]).classList.toggle('hide',x[0]!==t); $(x[2]).setAttribute('aria-pressed',String(x[0]===t)); }); if(t==='led') crLedger(); }
 async function crLoad(){
   const n=$('crName').value; if(!n){ $('crSum').innerHTML='<div class="muted">Add the first courier under Statement.</div>'; return; }
   $('crSum').innerHTML='<div class="skel"></div>';
-  try{ CR=await call('couriers',{}); const c=CR.list.find(x=>x.name===n); if(!c) return;
+  try{ CR=await call('couriers',{}); const imp=(CR.imported||[]).filter(x=>!x.error); if(imp.length) toast('Read '+imp.length+' new file'+(imp.length>1?'s':'')+' from the courier folder',true);
+    const c=CR.list.find(x=>x.name===n); if(!c) return;
     $('crSum').innerHTML='<div class="kv"><span>We owe '+esc(n)+'</span><b>'+rs(c.balance)+'</b></div>'+
       '<div class="kv"><span>Opening ('+esc(c.openingDate||'-')+')</span><span>'+rs(c.opening)+'</span></div>'+
       '<div class="kv"><span>Billed in app</span><span>'+rs(c.billed)+'</span></div><div class="kv"><span>Paid</span><span>'+rs(c.paid)+'</span></div>'+
@@ -1364,14 +1370,25 @@ function cbAdd(v){
   d.innerHTML='<div class="top"><span>Line '+($('cbLines').children.length+1)+'</span><button type="button" class="iconbtn" aria-label="Remove line" style="color:var(--text-2)" onclick="this.closest(\'.line\').remove();cbSum()">'+ic('x','sm')+'</button></div>'+
     '<div class="two"><select class="in cl-k" onchange="cbKind(this)">'+opts(B.courierKinds||['Freight','Duty / customs','Sample (company)','Other (company)'],v.kind||'Freight')+'</select>'+
     '<input class="in cl-o" list="orderList" placeholder="Order" autocomplete="off"></div>'+
-    '<div class="two" style="margin-top:8px"><input class="in cl-w" placeholder="AWB / tracking" autocomplete="off"><input class="in cl-g" type="number" inputmode="decimal" placeholder="Kg"></div>'+
+    '<div class="two" style="margin-top:8px"><input class="in cl-w" placeholder="AWB / tracking" autocomplete="off" onchange="cbAwb(this)"><input class="in cl-g" type="number" inputmode="decimal" placeholder="Kg"></div>'+
     '<div class="two" style="margin-top:8px"><div class="money"><span>Rs</span><input class="in cl-a" type="number" inputmode="decimal" placeholder="Amount" oninput="cbSum()"></div>'+
-    '<input class="in cl-n" placeholder="Consignee / note" autocomplete="off"></div>';
+    '<input class="in cl-n" placeholder="Consignee / note" autocomplete="off" onchange="cbCons(this)"></div><div class="hint cl-h"></div>';
   $('cbLines').appendChild(d);
   d.querySelector('.cl-o').value=v.order||''; d.querySelector('.cl-w').value=v.awb||''; if(v.kg) d.querySelector('.cl-g').value=v.kg;
   if(v.amount) d.querySelector('.cl-a').value=v.amount; d.querySelector('.cl-n').value=v.note||'';
   cbKind(d.querySelector('.cl-k')); cbSum();
 }
+/* Known AWB (from an earlier bill, e.g. its freight) fills the order: duty bills need only AWB + amount. */
+function cbAwb(inp){ const l=inp.closest('.line'), k=inp.value.replace(/\s+/g,'').toUpperCase(), hit=CR&&CR.awbs&&CR.awbs[k];
+  l.querySelector('.cl-h').textContent='';
+  if(!hit) return;
+  const o=l.querySelector('.cl-o'); if(!o.value){ o.value=hit.order; }
+  const n=l.querySelector('.cl-n'); if(!n.value && hit.note) n.value=hit.note;
+  const kk=l.querySelector('.cl-k'); if(kk.value==='Freight'){ kk.value='Duty / customs'; cbKind(kk); }
+  l.querySelector('.cl-h').textContent='AWB already on an earlier bill: order '+hit.order+'. Set to duty, change it if this is freight.'; }
+/* Consignee typed and it is an order name (Habits orders are named by consignee): fill the order. */
+function cbCons(inp){ const l=inp.closest('.line'), o=l.querySelector('.cl-o'); if(o.value||o.classList.contains('hide')) return;
+  const v=inp.value.trim().toLowerCase(); const hit=(B.orders||[]).find(x=>x.name.toLowerCase()===v); if(hit) o.value=hit.name; }
 function cbKind(sel){ const o=sel.closest('.line').querySelector('.cl-o'); const co=/company/.test(sel.value); o.classList.toggle('hide',co); if(co) o.value=''; }
 function cbVals(){ return [...document.querySelectorAll('#cbLines .line')].map(l=>({kind:l.querySelector('.cl-k').value,order:l.querySelector('.cl-o').value.trim(),
   awb:l.querySelector('.cl-w').value.trim(),kg:l.querySelector('.cl-g').value,amount:Number(l.querySelector('.cl-a').value)||0,note:l.querySelector('.cl-n').value.trim()})); }
