@@ -1348,14 +1348,16 @@ function initCourier(){
   const list=B.couriers; const keep=$('crName').value;
   $('crName').innerHTML=list.length?opts(list,list.indexOf(keep)>=0?keep:list[0]):'<option value="">No courier yet</option>';
   if(!$('cbLines').children.length){ cbAdd(); }
-  crTab('led'); crLoad();
+  crT='led'; ['crBill','crPay','crSt'].forEach(i=>$(i).classList.add('hide')); $('crLed').classList.remove('hide'); crLoad();
 }
 function crTab(t){ crT=t; [['bill','crBill','crTabBill'],['pay','crPay','crTabPay'],['st','crSt','crTabSt'],['led','crLed','crTabLed']].forEach(x=>{
   $(x[1]).classList.toggle('hide',x[0]!==t); $(x[2]).setAttribute('aria-pressed',String(x[0]===t)); }); if(t==='led') crLedger(); }
 async function crLoad(){
   const n=$('crName').value; if(!n){ $('crSum').innerHTML='<div class="muted">Add the first courier under Statement.</div>'; return; }
   $('crSum').innerHTML='<div class="skel"></div>';
-  try{ CR=await call('couriers',{}); const imp=(CR.imported||[]).filter(x=>!x.error); if(imp.length) toast('Read '+imp.length+' new file'+(imp.length>1?'s':'')+' from the courier folder',true);
+  try{ let tries=0;
+    while(true){ try{ CR=await call('couriers',{}); break; }catch(e){ if(++tries>=2 || !/fetch|network/i.test(e.message)) throw e; await new Promise(r=>setTimeout(r,1500)); } }
+    const imp=(CR.imported||[]).filter(x=>!x.error); if(imp.length) toast('Read '+imp.length+' new file'+(imp.length>1?'s':'')+' from the courier folder',true);
     const c=CR.list.find(x=>x.name===n); if(!c) return;
     $('crSum').innerHTML='<div class="kv"><span>We owe '+esc(n)+'</span><b>'+rs(c.balance)+'</b></div>'+
       '<div class="kv"><span>Opening ('+esc(c.openingDate||'-')+')</span><span>'+rs(c.opening)+'</span></div>'+
