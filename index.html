@@ -547,6 +547,62 @@ textarea.in{min-height:80px;resize:vertical}
   <div class="card" id="lnList"></div>
 </section>
 
+<!-- COURIER ACCOUNTS -->
+<section id="s-courier" class="hide">
+  <div class="card">
+    <div class="field"><label class="l" for="crName">Courier</label><select class="in" id="crName" onchange="crLoad()"></select></div>
+    <div id="crSum"></div>
+  </div>
+  <div class="seg" role="group" aria-label="Courier action" style="margin-bottom:12px"><button id="crTabBill" aria-pressed="true" onclick="crTab('bill')">Add bill</button><button id="crTabPay" aria-pressed="false" onclick="crTab('pay')">Pay</button><button id="crTabSt" aria-pressed="false" onclick="crTab('st')">Statement</button><button id="crTabLed" aria-pressed="false" onclick="crTab('led')">Ledger</button></div>
+  <div class="card" id="crBill">
+    <div class="two">
+      <div class="field"><label class="l" for="cbRef">Courier invoice no. <span class="req">*</span></label><input class="in" id="cbRef" autocomplete="off" style="text-transform:uppercase"><div class="err" id="cbRef-err"></div></div>
+      <div class="field"><label class="l" for="cbDate">Bill date</label><input class="in" id="cbDate" type="date"></div>
+    </div>
+    <div class="field"><span class="l">Lines on the bill (one per AWB) <span class="req">*</span></span>
+      <div class="hint">Freight and duty go to the order's cost. No cash or bank moves: it adds to what we owe the courier.</div>
+      <div id="cbLines"></div>
+      <button type="button" class="btn sec sm" style="width:100%" onclick="cbAdd()"><svg class="i sm"><use href="#i-plus"/></svg>Add line</button>
+      <div class="kv" style="margin-top:8px"><span>Lines total</span><b id="cbTotal">Rs 0</b></div></div>
+    <div class="field"><label class="l" for="cbBillT">Bill total (as printed) <span class="opt">(checks the lines)</span></label><div class="money"><span>Rs</span><input class="in" id="cbBillT" type="number" inputmode="decimal"></div></div>
+    <div class="field"><span class="l">Bill photo or PDF <span class="req">*</span></span><label class="drop" for="cbPhoto"><svg class="i ic"><use href="#i-camera"/></svg><span><b>Take photo or choose file</b></span><input id="cbPhoto" type="file" accept="image/*,application/pdf" multiple onchange="pick(this)"></label><div class="thumbs" id="cbPhoto-th"></div><div class="err" id="cbPhoto-err"></div></div>
+    <button class="btn" id="cbSave" onclick="saveCourierBill()">Save bill</button>
+  </div>
+  <div class="card hide" id="crPay">
+    <div class="two">
+      <div class="field"><label class="l" for="cpAmt">Amount paid <span class="req">*</span></label><div class="money"><span>Rs</span><input class="in" id="cpAmt" type="number" inputmode="decimal"></div></div>
+      <div class="field"><label class="l" for="cpDate">Date</label><input class="in" id="cpDate" type="date"></div>
+    </div>
+    <div class="field"><label class="l" for="cpMode">How it was paid</label><select class="in" id="cpMode" onchange="$('cpChqBox').classList.toggle('hide',this.value!=='Cheque')"></select><div class="hint">Cash, JazzCash or own-account transfer comes out of the cash you hold.</div></div>
+    <div class="field" id="cpChqBox"><label class="l" for="cpChq">Cheque number <span class="req">*</span></label><input class="in" id="cpChq" inputmode="numeric" autocomplete="off"></div>
+    <div class="field"><span class="l">Cheque photo / proof</span><label class="drop" for="cpProof"><svg class="i ic"><use href="#i-camera"/></svg><span><b>Add photo</b><small>Required for a cheque</small></span><input id="cpProof" type="file" accept="image/*,application/pdf" onchange="pick(this)"></label><div class="thumbs" id="cpProof-th"></div></div>
+    <div class="field"><label class="l" for="cpNote">Note <span class="opt">(optional)</span></label><input class="in" id="cpNote" placeholder="e.g. part payment, weekly"></div>
+    <button class="btn" id="cpSave" onclick="saveCourierPay()">Save payment</button>
+  </div>
+  <div class="card hide" id="crSt">
+    <div class="note info">Enter the balance the courier says we owe. The app compares it with its own balance on that date.</div>
+    <div class="two">
+      <div class="field"><label class="l" for="csBal">Their balance <span class="req">*</span></label><div class="money"><span>Rs</span><input class="in" id="csBal" type="number" inputmode="decimal"></div></div>
+      <div class="field"><label class="l" for="csDate">As on</label><input class="in" id="csDate" type="date"></div>
+    </div>
+    <div class="field"><span class="l">Statement photo <span class="opt">(optional)</span></span><label class="drop" for="csPhoto"><svg class="i ic"><use href="#i-camera"/></svg><span><b>Add photo</b></span><input id="csPhoto" type="file" accept="image/*,application/pdf" onchange="pick(this)"></label><div class="thumbs" id="csPhoto-th"></div></div>
+    <div class="field"><label class="l" for="csNote">Note <span class="opt">(optional)</span></label><input class="in" id="csNote"></div>
+    <button class="btn" id="csSave" onclick="saveCourierSt()">Check balance</button>
+    <div id="csResult"></div>
+    <div id="crAdmin" class="hide" style="margin-top:18px">
+      <div class="sec-title">Add courier / opening balance (partners)</div>
+      <div class="field"><label class="l" for="caName">Courier name</label><input class="in" id="caName" placeholder="e.g. DHL"></div>
+      <div class="two">
+        <div class="field"><label class="l" for="caOpen">Owed before the first bill in the app</label><div class="money"><span>Rs</span><input class="in" id="caOpen" type="number" inputmode="decimal" value="0"></div></div>
+        <div class="field"><label class="l" for="caDate">As on</label><input class="in" id="caDate" type="date"></div>
+      </div>
+      <div class="field"><label class="l" for="caNote">Note <span class="opt">(optional)</span></label><input class="in" id="caNote"></div>
+      <button class="btn sec" id="caSave" onclick="saveCourierAcc()">Save courier</button>
+    </div>
+  </div>
+  <div id="crLed" class="hide"><div class="card"><div class="skel"></div></div></div>
+</section>
+
 <!-- HISTORY -->
 <section id="s-history" class="hide">
   <div class="seg" role="group" aria-label="Entry type" style="margin-bottom:12px"><button id="hTabE" aria-pressed="true" onclick="histTab('e')">Spending</button><button id="hTabC" aria-pressed="false" onclick="histTab('c')">Cash</button></div>
@@ -653,7 +709,7 @@ function store(k,v){ try{ if(v==null) localStorage.removeItem(k); else localStor
 function load(k,json){ try{ const v=localStorage.getItem(k); return json?(v?JSON.parse(v):null):v; }catch(e){ return null; } }
 
 /* One request id per filled form: if the signal drops and the button is tapped again, the server sees the same id and does not save twice. */
-const WRITES=['addExpense','editExpense','addCash','respondCash','addInvoice','addPayment','addStatement','addLoan','addRepayment','addUser','addFabric','setSwatch','fabricMove','addIncome','itemMove','saveItem'];
+const WRITES=['addExpense','editExpense','addCash','respondCash','addInvoice','addPayment','addStatement','addLoan','addRepayment','addUser','addFabric','setSwatch','fabricMove','addIncome','itemMove','saveItem','saveCourier','addCourierBill','payCourier','courierStatement'];
 let RID={}, CUR_SEC=null;
 function ridFor(payload){
   if(!CUR_SEC) return '';
@@ -742,7 +798,7 @@ function setSeg(id,val){ $(id).querySelectorAll('button').forEach(b=>b.setAttrib
 
 /* ---------------- navigation ---------------- */
 const TITLES={home:'Ethletia Accounts',expense:'Add spending',cash:'Give cash',pending:'Accept cash',invoice:'Add invoice',payment:'Payment received',
-  statement:'Bank statement',sheets:'Sheets and Drive',loan:'Loans',history:'Entries',users:'People',balances:'Balances and flags',khata:'Khata',report:'Monthly report',missing:'Missing records',fabric:'Stock',income:'Other income',login:'Ethletia Accounts'};
+  statement:'Bank statement',sheets:'Sheets and Drive',loan:'Loans',courier:'Courier accounts',history:'Entries',users:'People',balances:'Balances and flags',khata:'Khata',report:'Monthly report',missing:'Missing records',fabric:'Stock',income:'Other income',login:'Ethletia Accounts'};
 function go(s, noPush){
   if(s!=='expense') EDIT=null;
   cur=s;
@@ -757,7 +813,7 @@ function go(s, noPush){
   if(!noPush && !login) try{ history.pushState({s},'' ); }catch(e){}
   window.scrollTo(0,0);
   const init={expense:initExpense,cash:initCash,pending:renderPending,invoice:initInvoice,payment:initPayment,statement:initStatement,
-    sheets:initSheets,loan:initLoan,users:loadUsers,history:loadHistory,balances:loadBalances,khata:loadKhata,report:initReport,missing:loadMissing,fabric:initFabric,income:initIncome}[s];
+    sheets:initSheets,loan:initLoan,users:loadUsers,history:loadHistory,balances:loadBalances,khata:loadKhata,report:initReport,missing:loadMissing,fabric:initFabric,income:initIncome,courier:initCourier}[s];
   if(init) init();
 }
 window.addEventListener('popstate',()=>{ if(B && cur!=='home') go('home',true); });
@@ -812,7 +868,7 @@ function afterHome(){
     $('missSub').textContent=m.label+' closes on '+m.closes; store('eth_miss',m);
   }).catch(()=>{});
 }
-const EMO={fabric:'🧵',income:'💰',expense:'🧾',cash:'💵',pending:'✅',history:'📋',invoice:'📄',payment:'🏦',statement:'📑',missing:'⚠️',report:'📈',balances:'📊',loan:'🤝',users:'👥',sheets:'🗂️',pin:'🔑',khata:'📒',bio:'🔒'};
+const EMO={fabric:'🧵',income:'💰',expense:'🧾',cash:'💵',pending:'✅',history:'📋',invoice:'📄',payment:'🏦',statement:'📑',missing:'⚠️',report:'📈',balances:'📊',loan:'🤝',users:'👥',sheets:'🗂️',pin:'🔑',khata:'📒',bio:'🔒',courier:'🚚'};
 function renderHome(){
   $('hiName').textContent=B.user.name+' · '+B.user.role;
   $('hiDate').textContent=new Date(B.today+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
@@ -822,7 +878,7 @@ function renderHome(){
   $('pendCard').classList.toggle('hide',!n); $('pendText').textContent=n+' cash '+(n>1?'entries':'entry')+' waiting for you';
   $('navBadge').classList.toggle('hide',!n); $('navBadge').textContent=n;
   const groups=[['Record',[['expense','receipt','Add spending'],['cash','send','Give cash'],['pending','check','Accept cash',n],['history','list','Entries'],['khata','list','Khata'],['fabric','list','Stock',(B.swatchMissing||0)+(B.lowStock||[]).length]]]];
-  if(canMoney()) groups.push(['Money in',[['invoice','file','Invoice'],['payment','bank','Payment received'],['statement','table','Bank statement'],['income','coins','Other income']]]);
+  if(canMoney()) groups.push(['Money in',[['invoice','file','Invoice'],['payment','bank','Payment received'],['statement','table','Bank statement'],['income','coins','Other income'],['courier','send','Courier accounts']]]);
   else if(B.user.role==='Manager') groups.push(['Money in',[['income','coins','Other income']]]);
   const ft=(B.fabricTodo||[]).length; $('fabTodoCard').classList.toggle('hide',!ft);
   $('fabTodoText').textContent=ft+' fabric '+(ft>1?'bills need':'bill needs')+' the fabric details'+(ft===1?' ('+B.fabricTodo[0].paidTo+', '+rs(B.fabricTodo[0].amount)+')':'');
@@ -1277,6 +1333,93 @@ function saveIncome(){ busy('icSave', async()=>{
   $('icResult').innerHTML='<div class="note ok">Saved '+rs(p.amount)+'. It is now in '+esc(p.into)+"'s cash and in this month's profit.</div>";
   refresh();
 }); }
+
+/* ---------------- courier accounts ---------------- */
+let CR=null, crT='bill';
+function initCourier(){
+  ['cbDate','cpDate','csDate','caDate'].forEach(i=>{ $(i).value=B.today; $(i).max=B.today; });
+  $('cpMode').innerHTML=opts(B.modes,'Cheque'); $('cpChqBox').classList.remove('hide');
+  $('crAdmin').classList.toggle('hide',!isP());
+  const list=B.couriers||[]; const keep=$('crName').value;
+  $('crName').innerHTML=list.length?opts(list,list.indexOf(keep)>=0?keep:list[0]):'<option value="">No courier yet</option>';
+  if(!$('cbLines').children.length){ cbAdd(); }
+  crTab(list.length?crT:'st'); crLoad();
+}
+function crTab(t){ crT=t; [['bill','crBill','crTabBill'],['pay','crPay','crTabPay'],['st','crSt','crTabSt'],['led','crLed','crTabLed']].forEach(x=>{
+  $(x[1]).classList.toggle('hide',x[0]!==t); $(x[2]).setAttribute('aria-pressed',String(x[0]===t)); }); if(t==='led') crLedger(); }
+async function crLoad(){
+  const n=$('crName').value; if(!n){ $('crSum').innerHTML='<div class="muted">Add the first courier under Statement.</div>'; return; }
+  $('crSum').innerHTML='<div class="skel"></div>';
+  try{ CR=await call('couriers',{}); const c=CR.list.find(x=>x.name===n); if(!c) return;
+    $('crSum').innerHTML='<div class="kv"><span>We owe '+esc(n)+'</span><b>'+rs(c.balance)+'</b></div>'+
+      '<div class="kv"><span>Opening ('+esc(c.openingDate||'-')+')</span><span>'+rs(c.opening)+'</span></div>'+
+      '<div class="kv"><span>Billed in app</span><span>'+rs(c.billed)+'</span></div><div class="kv"><span>Paid</span><span>'+rs(c.paid)+'</span></div>'+
+      (c.statement?'<div class="note '+(Math.abs(c.statement.diff)<=1?'info':'bad')+'">Their statement '+esc(c.statement.date)+': '+rs(c.statement.balance)+'. Ours on that date: '+rs(c.statement.ours)+
+        (Math.abs(c.statement.diff)<=1?'. Matches.':'. Difference '+rs(c.statement.diff)+(c.statement.diff>0?' (they claim more: a bill is missing in the app, or a payment they have not counted)':' (we show more: a payment is missing in the app, or a bill they have not charged)'))+'</div>':'<div class="muted" style="margin-top:6px">No courier statement checked yet.</div>');
+  }catch(e){ $('crSum').innerHTML='<div class="note bad">'+esc(e.message)+'</div>'; }
+  if(crT==='led') crLedger();
+}
+function cbAdd(v){
+  v=v||{}; const d=document.createElement('div'); d.className='line';
+  d.innerHTML='<div class="top"><span>Line '+($('cbLines').children.length+1)+'</span><button type="button" class="iconbtn" aria-label="Remove line" style="color:var(--text-2)" onclick="this.closest(\'.line\').remove();cbSum()">'+ic('x','sm')+'</button></div>'+
+    '<div class="two"><select class="in cl-k" onchange="cbKind(this)">'+opts(B.courierKinds||['Freight','Duty / customs','Sample (company)','Other (company)'],v.kind||'Freight')+'</select>'+
+    '<input class="in cl-o" list="orderList" placeholder="Order" autocomplete="off"></div>'+
+    '<div class="two" style="margin-top:8px"><input class="in cl-w" placeholder="AWB / tracking" autocomplete="off"><input class="in cl-g" type="number" inputmode="decimal" placeholder="Kg"></div>'+
+    '<div class="two" style="margin-top:8px"><div class="money"><span>Rs</span><input class="in cl-a" type="number" inputmode="decimal" placeholder="Amount" oninput="cbSum()"></div>'+
+    '<input class="in cl-n" placeholder="Consignee / note" autocomplete="off"></div>';
+  $('cbLines').appendChild(d);
+  d.querySelector('.cl-o').value=v.order||''; d.querySelector('.cl-w').value=v.awb||''; if(v.kg) d.querySelector('.cl-g').value=v.kg;
+  if(v.amount) d.querySelector('.cl-a').value=v.amount; d.querySelector('.cl-n').value=v.note||'';
+  cbKind(d.querySelector('.cl-k')); cbSum();
+}
+function cbKind(sel){ const o=sel.closest('.line').querySelector('.cl-o'); const co=/company/.test(sel.value); o.classList.toggle('hide',co); if(co) o.value=''; }
+function cbVals(){ return [...document.querySelectorAll('#cbLines .line')].map(l=>({kind:l.querySelector('.cl-k').value,order:l.querySelector('.cl-o').value.trim(),
+  awb:l.querySelector('.cl-w').value.trim(),kg:l.querySelector('.cl-g').value,amount:Number(l.querySelector('.cl-a').value)||0,note:l.querySelector('.cl-n').value.trim()})); }
+function cbSum(){ const t=cbVals().reduce((a,l)=>a+l.amount,0); $('cbTotal').textContent=rs(t); return t; }
+function saveCourierBill(){ busy('cbSave', async()=>{
+  need($('crName').value,'crName','Pick the courier'); need($('cbRef').value.trim(),'cbRef','Enter the courier invoice number');
+  const bill=await files('cbPhoto'); need(bill.length,'cbPhoto','Add the bill photo or PDF');
+  const p={courier:$('crName').value,billRef:$('cbRef').value.trim(),date:$('cbDate').value,billTotal:$('cbBillT').value,lines:cbVals(),bill};
+  const r=await call('addCourierBill',p);
+  toast('Saved '+r.billNo+' · '+rs(r.total)+(r.orders.length?' on '+r.orders.length+' order'+(r.orders.length>1?'s':''):'')+'. We now owe '+rs(r.balance),true);
+  resetFields(['cbRef','cbBillT','cbPhoto']); $('cbLines').innerHTML=''; cbAdd(); crLoad();
+}); }
+function saveCourierPay(){ busy('cpSave', async()=>{
+  need($('crName').value,'crName','Pick the courier');
+  const p={courier:$('crName').value,amount:$('cpAmt').value,date:$('cpDate').value,mode:$('cpMode').value,chequeNo:$('cpChq').value.trim(),note:$('cpNote').value};
+  p.proof=await files('cpProof'); const r=await call('payCourier',p);
+  toast('Payment saved. We now owe '+$('crName').value+' '+rs(r.balance),true);
+  resetFields(['cpAmt','cpChq','cpNote','cpProof']); crLoad();
+}); }
+function saveCourierSt(){ busy('csSave', async()=>{
+  need($('crName').value,'crName','Add the courier first (below)');
+  const p={courier:$('crName').value,balance:$('csBal').value,date:$('csDate').value,note:$('csNote').value}; p.photo=await files('csPhoto');
+  const r=await call('courierStatement',p);
+  $('csResult').innerHTML='<div class="note '+(Math.abs(r.diff)<=1?'info':'bad')+'" style="margin-top:12px">Theirs '+rs(r.theirs)+' · ours '+rs(r.ours)+(Math.abs(r.diff)<=1?' · matches':' · difference '+rs(r.diff))+'</div>';
+  resetFields(['csBal','csNote','csPhoto']); crLoad();
+}); }
+function saveCourierAcc(){ busy('caSave', async()=>{
+  const p={name:$('caName').value,opening:$('caOpen').value,openingDate:$('caDate').value,note:$('caNote').value};
+  const r=await call('saveCourier',p); B.couriers=r.couriers; toast('Courier saved',true);
+  const n=p.name.trim(); resetFields(['caName','caNote']); $('caOpen').value=0;
+  $('crName').innerHTML=opts(B.couriers,B.couriers.find(x=>x.toLowerCase()===n.toLowerCase())||B.couriers[0]); crLoad();
+}); }
+async function crLedger(){
+  const n=$('crName').value; if(!n) return; $('crLed').innerHTML='<div class="card"><div class="skel"></div><div class="skel"></div></div>';
+  try{ const L=await call('courierLedger',{courier:n});
+    const lnk=(u,t)=>u?' · <a href="'+esc(u)+'" target="_blank" rel="noopener">'+t+'</a>':'';
+    const rows=L.rows.map(r=>r.kind==='Bill'
+      ?'<div class="item"><div class="main"><div class="ttl">Bill '+esc(r.ref)+'</div><div class="meta">'+esc(r.date)+' · '+esc(r.eth)+lnk(r.photo,'bill')+'</div>'+
+        r.lines.map(l=>'<div class="meta">'+esc(l.order||'(company)')+' · '+esc(l.desc)+' · '+rs(l.amount)+'</div>').join('')+'</div><div class="amt">+'+rs(r.amount)+'<div class="meta">'+rs(r.balance)+'</div></div></div>'
+      :'<div class="item"><div class="main"><div class="ttl">Paid'+(r.status!=='Accepted'?' ('+esc(r.status)+')':'')+'</div><div class="meta">'+esc(r.date)+' · '+esc(r.mode)+(r.from&&r.from!=='Company Bank'?' by '+esc(r.from):'')+(r.note?' · '+esc(r.note):'')+lnk(r.photo,'proof')+'</div></div><div class="amt" style="color:var(--ok,#15803d)">-'+rs(r.amount)+'<div class="meta">'+rs(r.balance)+'</div></div></div>').join('');
+    const ord=L.byOrder.map(o=>'<div class="kv"><span>'+esc(o.order)+'</span><span>'+rs(o.freight+o.duty+o.other)+(o.duty?' <span class="muted">(duty '+rs(o.duty)+')</span>':'')+'</span></div>').join('');
+    const st=L.statements.map(s=>'<div class="kv"><span>'+esc(s.date)+lnk(s.photo,'photo')+'</span><span>theirs '+rs(s.balance)+' · ours '+rs(s.ours)+(Math.abs(s.diff)<=1?' ✓':' · <b>'+rs(s.diff)+'</b>')+'</span></div>').join('');
+    $('crLed').innerHTML='<div class="card"><div class="kv"><span>Opening '+esc(L.openingDate||'')+'</span><span>'+rs(L.opening)+'</span></div><div class="kv"><span>Balance now</span><b>'+rs(L.balance)+'</b></div></div>'+
+      '<div class="sec-title">Bills and payments (newest first)</div><div class="card">'+(rows||'<div class="muted">Nothing yet</div>')+'</div>'+
+      '<div class="sec-title">Cost by order</div><div class="card">'+(ord||'<div class="muted">None</div>')+'</div>'+
+      '<div class="sec-title">Statement checks</div><div class="card">'+(st||'<div class="muted">None</div>')+'</div>';
+  }catch(e){ $('crLed').innerHTML='<div class="card"><div class="note bad">'+esc(e.message)+'</div></div>'; }
+}
 
 /* ---------------- loans ---------------- */
 function initLoan(){
